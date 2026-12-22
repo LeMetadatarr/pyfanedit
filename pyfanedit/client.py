@@ -1,7 +1,7 @@
 """High-level fanedit.org client."""
 from __future__ import annotations
 
-from typing import Iterator, List, Optional
+from typing import Callable, Iterator, List, Optional
 
 from pyfanedit.models import (
     FaneditDetail, FaneditSummary,
@@ -27,6 +27,9 @@ CATEGORIES = {
     "preservation": "category/preservation-listings/",
     "unapproved": "category/unapproved-fanedits/",
 }
+
+#: Failed detail pages in a row that end a crawl: the site blocks, or changed.
+MAX_FAILURES_IN_A_ROW = 10
 
 ORDER_CHOICES = ("rdate", "date", "modified", "alpha", "rratio", "rvote")
 
@@ -222,7 +225,7 @@ class FaneditClient:
         populated on every listing-page result and is more reliable than the
         fanedit title itself.
         """
-        items, _ = self.search(title, scope="title", query_type="exact", order=order)
+        items = self.iter_search(title, scope="title", query_type="exact", order=order)
         lower = title.strip().lower()
         return [
             it for it in items
@@ -248,7 +251,15 @@ class FaneditClient:
         detail: bool = True,
         max_per_category: int = 0,
         seen=None,
+        on_error: Optional[Callable[[str, Exception], None]] = None,
     ) -> Iterator["FaneditDetail | FaneditSummary"]:
+        """Yield the fanedits of *categories*.
+
+        A detail page that fails raises. With ``on_error`` it is called with
+        the URL and the error, and the crawl goes on, until
+        ``MAX_FAILURES_IN_A_ROW`` pages in a row fail.
+        """
+        failures = 0
         if categories is None:
             categories = list(CATEGORIES.keys())
         if seen is None:
@@ -264,9 +275,17 @@ class FaneditClient:
                 count += 1
                 if detail:
                     try:
-                        yield self.get_detail(summary.url)
-                    except Exception:
+                        item = self.get_detail(summary.url)
+                    except Exception as exc:
+                        failures += 1
+                        if on_error is None:
+                            raise
+                        on_error(summary.url, exc)
+                        if failures >= MAX_FAILURES_IN_A_ROW:
+                            raise
                         continue
+                    failures = 0
+                    yield item
                 else:
                     yield summary
 

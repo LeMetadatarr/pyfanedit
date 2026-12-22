@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -30,9 +31,14 @@ def export(
 
     client = FaneditClient()
     count = 0
+    failed: list[str] = []
+
+    def on_error(url: str, exc: Exception) -> None:
+        failed.append(url)
+        print(f"[dataset] failed: {url}: {exc}", file=sys.stderr)
 
     with out_path.open("a", encoding="utf-8") as fout, seen_path.open("a", encoding="utf-8") as fseen:
-        for item in client.crawl(detail=detail, seen=seen):
+        for item in client.crawl(detail=detail, seen=seen, on_error=on_error):
             fout.write(json.dumps(_to_dict(item), ensure_ascii=False) + "\n")
             fout.flush()
             url = item.url
@@ -46,6 +52,10 @@ def export(
             if delay:
                 time.sleep(delay)
 
+    if failed:
+        # their URLs are not in the .seen file, so the next run tries them again
+        raise RuntimeError(f"{count} records written to {out_path}, {len(failed)} pages "
+                           "failed; run again to try them")
     if not quiet:
         print(f"[dataset] done — {count} records written to {out_path}")
 

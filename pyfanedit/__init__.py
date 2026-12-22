@@ -5,6 +5,7 @@ from pyfanedit.models import (
     NewsArticle, Review, ReviewRatings,
     ReviewerEntry, UserReviewEntry,
 )
+from pyfanedit.parsers import UnexpectedPageError
 from pyfanedit.version import __version__
 
 __all__ = [
@@ -19,4 +20,5 @@ __all__ = [
     "ReviewRatings",
     "CATEGORIES",
     "fanedit_to_release",
+    "UnexpectedPageError",
 ]
