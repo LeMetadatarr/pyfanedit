@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.1a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.1a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.0a3...0.4.1a1)
+
+**Merged pull requests:**
+
+- fix: record playback type under Work.extra\["playback\_type"\] [\#21](https://github.com/LeMetadatarr/pyfanedit/pull/21) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.0a3](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.0a3) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.0a2...0.4.0a3)
