@@ -286,7 +286,7 @@ def fanedit_to_release(fanedit: Union[FaneditSummary, FaneditDetail]) -> MvRelea
         release_date_str = fanedit.release_date
 
     # PlaybackType.VIDEO — fanedits are always video works.
-    extra.setdefault("modality", PlaybackType.VIDEO.value)
+    extra.setdefault("playback_type", PlaybackType.VIDEO.value)
 
     # ------------------------------------------------------------------
     # Lifted technical metadata from IFDB free-text fields.
