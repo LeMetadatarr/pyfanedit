@@ -347,3 +347,9 @@ def test_release_date_iso_round_trip():
     )
     rel = fanedit_to_release(detail)
     assert rel.release_date == "2022-07-15"
+
+
+def test_playback_type_recorded_under_mediavocab_1_name():
+    rel = fanedit_to_release(_summary())
+    assert rel.work.extra["playback_type"] == "video"
+    assert "modality" not in rel.work.extra

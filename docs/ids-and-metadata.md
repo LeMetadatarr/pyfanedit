@@ -193,7 +193,7 @@ Notes:
 - `mediavocab.Work` has no dedicated `relations` field, so the `WorkRelation(kind=FANEDIT_OF, ...)` lineage is serialised into `Work.extra["work_relations"]` (a list of relation dicts). Round-trip it with `WorkRelation(**rel_dict)`.
 - `MediaType.MOVIE` applies to every variant *except* `MOVIE_TO_TV`, which produces `MediaType.EPISODIC_SERIES` per the "one Work, one MediaType" rule.
 - Free-text parsing for `available_in` / `release_information` / `fanedit_running_time` is conservative: when no marker is recognised, the field stays at mediavocab's default (`""` / `None`) instead of being guessed.
-- pyfanedit records `PlaybackModality.VIDEO` on `Work.extra["modality"]`. The metadatarr pyfanedit provider declares `modality = {PlaybackModality.VIDEO}`.
+- pyfanedit records `PlaybackType.VIDEO` on `Work.extra["playback_type"]`. The metadatarr pyfanedit provider declares `playback_type = {PlaybackType.VIDEO}`.
 
 ---
 [← API Reference](reference.md) · [Home](index.md) · [Advanced Usage →](advanced.md)
