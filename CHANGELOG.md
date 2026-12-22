@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.2a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.2a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.1a1...0.4.2a1)
+
+**Merged pull requests:**
+
+- fix: require Python 3.11 or later [\#25](https://github.com/LeMetadatarr/pyfanedit/pull/25) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.1a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.1a1) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.0a3...0.4.1a1)
