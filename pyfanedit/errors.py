@@ -25,12 +25,18 @@ class UnexpectedPageError(RuntimeError):
 class NotFound(FaneditError, requests.HTTPError):
     """fanedit.org answered 404: it has no such page."""
 
+    def __str__(self) -> str:  # not the "[Errno ...]" form of OSError
+        return str(self.args[0]) if self.args else ""
+
 
 class Unavailable(FaneditError, requests.RequestException):
     """No usable answer: time limit, connection, 429, 5xx or a block page."""
 
     status: int | None = None
     retry_after: float | None = None
+
+    def __str__(self) -> str:  # not the "[Errno ...]" form of OSError
+        return str(self.args[0]) if self.args else ""
 
 
 class AccessDenied(Unavailable):

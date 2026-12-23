@@ -23,6 +23,7 @@ import time
 import warnings
 from threading import Lock
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
 
 from pyfanedit.errors import (
     Unavailable, is_block_page, is_transport, no_password, raised, refused,
@@ -155,6 +156,7 @@ class Session:
 
     def _send(self, send, url: str, item, **kwargs):
         """The reply of ``send(url)``, when its HTTP status is a success."""
+        urlsplit(url)  # a malformed URL is a ValueError; curl gives its own error
         what = f"{no_password(url)} {item}".strip()
         try:
             r = send(url, **kwargs, **self._limit)

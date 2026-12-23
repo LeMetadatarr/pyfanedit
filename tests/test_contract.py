@@ -309,3 +309,11 @@ def test_a_wrong_url_or_header_of_curl_cffi_is_left_as_it_is(name):
 
     wrong = getattr(exceptions, name)("bad")
     assert raised("search", wrong) is wrong
+
+
+@pytest.mark.parametrize("first", [OSError(5, "x"), requests.RequestException("down"),
+                                   OSError("down")])
+def test_the_text_of_an_error_is_the_message(first):
+    error = raised("search", first)
+    assert "search-results" in str(error)
+    survives_pickle_and_copy(error)
