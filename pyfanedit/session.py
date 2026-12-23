@@ -7,7 +7,7 @@ fanedit.org bypass TLS fingerprinting and Cloudflare-style heuristics. If
 emits a warning — fanedit.org is heavily defended and will likely block
 plain requests. Install with the ``[stealth]`` extra to enable curl_cffi:
 
-    pip install pyfanedit[stealth]
+    uv pip install --prerelease=allow 'pyfanedit[stealth]'
 
 The transport can also be controlled via the ``PYFANEDIT_TRANSPORT`` env
 var (``curl_cffi`` or ``requests``).
@@ -65,7 +65,7 @@ def _default_session_factory(impersonate: str = "chrome120"):
                 "PYFANEDIT_TRANSPORT=curl_cffi requested but curl_cffi is not "
                 "installed; falling back to plain `requests`. fanedit.org is "
                 "heavily defended and will likely block plain requests. "
-                "Install with `pip install pyfanedit[stealth]`.",
+                "Install with `uv pip install --prerelease=allow 'pyfanedit[stealth]'`.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -74,7 +74,7 @@ def _default_session_factory(impersonate: str = "chrome120"):
     warnings.warn(
         "pyfanedit is using plain `requests` as its HTTP transport. "
         "fanedit.org is heavily defended and will likely block these "
-        "requests. Install `pip install pyfanedit[stealth]` (or unset "
+        "requests. Install `uv pip install --prerelease=allow 'pyfanedit[stealth]'` (or unset "
         "PYFANEDIT_TRANSPORT=requests) to enable curl_cffi.",
         RuntimeWarning,
         stacklevel=2,
