@@ -317,3 +317,33 @@ def test_the_text_of_an_error_is_the_message(first):
     error = raised("search", first)
     assert "search-results" in str(error)
     survives_pickle_and_copy(error)
+
+
+def rated(value):
+    return (f'<div class="jrOverallUser"><span class="jrRatingValue">{value} (3)</span></div>'
+            '<div class="jrFieldRow"></div>')
+
+
+def test_a_rating_that_is_not_finite_keeps_the_listing_entry():
+    card = entry("a").replace("</div></div>", "</div>" + rated("9" * 400) + "</div>")
+    items, _ = client(reply(200, listing(card)))[0].search("x")
+    assert [(item.slug, item.user_rating) for item in items] == [("a", None)]
+
+
+def test_a_rating_that_is_not_finite_keeps_the_detail_page():
+    page = DETAIL.replace("</body>", rated("9" * 400) + "</body>")
+    detail = client(reply(200, page))[0].get_detail("abc")
+    assert (detail.title, detail.user_rating) == ("A title", None)
+
+
+def test_the_end_tag_is_found_in_either_case():
+    page = DETAIL.replace("</html>", "</HTML>")
+    assert client(reply(200, page))[0].get_detail("abc").title == "A title"
+
+
+@pytest.mark.parametrize("call", CALLS)
+def test_a_plain_os_error_keeps_its_errno_in_a_copy(call):
+    error = raised(call, OSError(5, "Input/output error"))
+    for twin in (error, pickle.loads(pickle.dumps(error)), copy.copy(error), copy.deepcopy(error)):
+        assert type(twin) is type(error) and str(twin) == str(error)
+        assert (twin.errno, twin.strerror) == (5, "Input/output error")
