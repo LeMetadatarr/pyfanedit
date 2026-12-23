@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.7a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.7a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.6a1...0.4.7a1)
+
+**Merged pull requests:**
+
+- fix: name the pip command too in the install messages [\#41](https://github.com/LeMetadatarr/pyfanedit/pull/41) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.6a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.6a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.5a1...0.4.6a1)
