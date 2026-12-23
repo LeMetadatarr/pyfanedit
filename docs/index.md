@@ -43,6 +43,7 @@ for r in results[:3]:
 - [API Reference](reference.md) - every method and every model field
 - [IDs, IMDB Mapping, and Metadata](ids-and-metadata.md) - identifier types and field availability matrix
 - [Advanced Usage](advanced.md) - custom sessions, bulk export, reviewer feeds, news integration, extending the parser
+- [Errors](errors.md) - the error classes and what each release raised
 
 ## See also
 

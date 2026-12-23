@@ -13,7 +13,7 @@ dependencies = ["beautifulsoup4", "requests", "pydantic>=2.0", "mediavocab>=2.0.
 
 [project.optional-dependencies]
 stealth = ["curl_cffi", "unblock_requests"]
-test = ["pytest", "curl_cffi"]
+test = ["pytest", "curl_cffi", "harvestkit>=0.3.1a1"]
 # Note: cassette-backed scraper tests are file-driven (curl_cffi is not
 # vcrpy-compatible). See tests/conftest.py for the cassette protocol.
 

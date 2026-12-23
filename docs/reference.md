@@ -9,13 +9,15 @@ The single entry point for all fanedit.org interactions. It wraps a `Session` in
 ### Constructor
 
 ```python
-FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0)
+FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0,
+              session=None, session_factory=None, timeout: float = 30)
 ```
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `impersonate` | `str` | `"chrome120"` | Browser profile passed to `curl_cffi` for TLS fingerprinting |
 | `cache_ttl` | `float` | `300.0` | Seconds before a cached response expires. `0` disables caching |
+| `timeout` | `float` | `30` | Time limit of one request in seconds. Not used with `session` |
 
 ---
 
@@ -366,7 +368,7 @@ for fanedit_url in article.mentioned_fanedit_urls:
 
 ## Errors
 
-A page that is not the asked page (a block or error page, or a page with a new layout) raises `pyfanedit.UnexpectedPageError`. A real listing page with no entry gives an empty list. An HTTP error status raises the error of the HTTP client.
+A failed call raises a subclass of `FaneditError`: see [Errors](errors.md). A real listing page with no entry gives an empty list.
 
 `crawl(..., on_error=None)` raises on a detail page that fails. With `on_error`, it calls `on_error(url, exception)` and goes on, until 10 pages in a row fail.
 

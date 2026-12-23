@@ -17,11 +17,17 @@ to bypass auto-detection entirely (useful for tests or custom clients).
 """
 from __future__ import annotations
 
+import inspect
 import os
 import time
 import warnings
 from threading import Lock
 from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
+
+from pyfanedit.errors import (
+    Unavailable, is_block_page, is_transport, no_password, raised, refused,
+)
 
 SITE_URL = "https://fanedit.org"
 _CacheKey = Tuple[str, str, Tuple[Tuple[str, str], ...]]
@@ -83,7 +89,9 @@ class Session:
         cache_ttl: float = 300.0,
         cache_size: int = 512,
         session_factory: Optional[Callable[..., Any]] = None,
+        timeout: float = 30,
     ) -> None:
+        """*timeout* is the time limit of one request, in seconds."""
         if session_factory is not None:
             try:
                 self._session = session_factory(impersonate=impersonate)
@@ -92,6 +100,10 @@ class Session:
                 self._session = session_factory()
         else:
             self._session = _default_session_factory(impersonate=impersonate)
+        # a session of the caller may take no time limit
+        accepted = inspect.signature(self._session.get).parameters.values()
+        self._limit = ({"timeout": timeout} if any(
+            p.name == "timeout" or p.kind is p.VAR_KEYWORD for p in accepted) else {})
         self.cache_ttl = cache_ttl
         self.cache_size = cache_size
         self._cache: Dict[_CacheKey, Tuple[float, str]] = {}
@@ -134,23 +146,43 @@ class Session:
             cached = self._cache_get(key)
             if cached is not None:
                 return cached
-        r = self._session.get(url, params=params, headers={
+        r = self._send(self._session.get, url, params or "", params=params, headers={
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
         })
-        r.raise_for_status()
-        if use_cache:
+        if use_cache and not is_block_page(r.text):
             self._cache_put(key, r.text)
         return r.text
 
+    def _send(self, send, url: str, item, **kwargs):
+        """The reply of ``send(url)``, when its HTTP status is a success."""
+        urlsplit(url)  # a malformed URL is a ValueError; curl gives its own error
+        what = f"{no_password(url)} {item}".strip()
+        try:
+            r = send(url, **kwargs, **self._limit)
+        except Exception as exc:
+            response = getattr(exc, "response", None)
+            status = getattr(response, "status_code", None)
+            if status is not None and status >= 400:  # a hook of the session
+                raise refused(what, exc, response) from exc
+            if not is_transport(exc):
+                raise
+            # a redirect status says why, 0 and 200 of curl_cffi say nothing
+            raise raised(Unavailable, exc, f"{what}: {type(exc).__name__}",
+                         status=status if status and status >= 300 else None) from exc
+        try:
+            r.raise_for_status()
+        except Exception as exc:
+            raise refused(what, exc, r) from exc
+        return r
+
     def post(self, path: str, data: Optional[Mapping[str, Any]] = None) -> str:
         url = path if path.startswith("http") else SITE_URL + "/" + path.lstrip("/")
-        r = self._session.post(url, data=data, headers={
+        r = self._send(self._session.post, url, "", data=data, headers={
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.5",
             "Referer": SITE_URL + "/fanedit-search/",
         })
-        r.raise_for_status()
         return r.text
 
 
