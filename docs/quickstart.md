@@ -3,7 +3,9 @@
 ## Install
 
 ```bash
-pip install pyfanedit
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow pyfanedit
 ```
 
 For a development (editable) install from a local clone:
@@ -11,7 +13,7 @@ For a development (editable) install from a local clone:
 ```bash
 git clone https://github.com/LeMetadatarr/pyfanedit
 cd pyfanedit
-pip install -e ".[test]"
+uv pip install --prerelease=allow -e ".[test]"
 ```
 
 ## First Search

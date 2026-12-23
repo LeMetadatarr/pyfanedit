@@ -5,8 +5,10 @@ pyfanedit is a Python scraping client for [fanedit.org](https://fanedit.org), th
 ## Install
 
 ```bash
-pip install pyfanedit            # plain `requests` transport (likely blocked)
-pip install pyfanedit[stealth]   # recommended - adds curl_cffi
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow pyfanedit            # plain `requests` transport (likely blocked)
+uv pip install --prerelease=allow pyfanedit[stealth]   # recommended - adds curl_cffi
 ```
 
 ### HTTP transport

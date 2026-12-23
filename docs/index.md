@@ -9,7 +9,9 @@ fanedit.org hosts the IFDB, a community-curated catalogue of fan-edited films an
 ## Quick Install
 
 ```bash
-pip install pyfanedit
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow pyfanedit
 ```
 
 ## Hello World
