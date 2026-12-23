@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.5a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.4a1...0.4.5a1)
+
+**Merged pull requests:**
+
+- fix: keep a record with a rating that is not finite [\#36](https://github.com/LeMetadatarr/pyfanedit/pull/36) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.4a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.4a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.3a1...0.4.4a1)
