@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import Callable, Iterator, List, Optional
 
+from pyfanedit.errors import (
+    Unavailable, UnexpectedPageError, UnreadableReply, is_block_page, no_password, raised,
+)
 from pyfanedit.models import (
     FaneditDetail, FaneditSummary,
     NewsArticle, ReviewerEntry, UserReviewEntry,
@@ -43,6 +46,7 @@ class FaneditClient:
         cache_ttl: float = 300.0,
         session: Optional["Session"] = None,
         session_factory=None,
+        timeout: float = 30,
     ) -> None:
         """Create a fanedit.org client.
 
@@ -56,6 +60,8 @@ class FaneditClient:
             session_factory: optional callable returning the underlying
                 HTTP session (e.g. ``curl_cffi.requests.Session`` or
                 ``requests.Session``). Forwarded to :class:`Session`.
+            timeout: time limit of one request in seconds. Not used with
+                ``session``.
         """
         if session is not None:
             self._s = session
@@ -64,7 +70,35 @@ class FaneditClient:
                 impersonate=impersonate,
                 cache_ttl=cache_ttl,
                 session_factory=session_factory,
+                timeout=timeout,
             )
+
+    def _read(self, parse, html: str, what: str, *args):
+        """``parse(html)``, or the error of a page that it cannot read."""
+        what = no_password(what)
+        try:
+            if "<html" in html and "</html>" not in html:
+                raise UnexpectedPageError("the page is cut short")
+            return parse(html, *args)
+        except (UnexpectedPageError, ArithmeticError, AttributeError, LookupError,
+                RecursionError, TypeError, ValueError) as exc:
+            if is_block_page(html):
+                raise raised(Unavailable, exc, f"{what}: a block page", status=200) from exc
+            raise raised(UnreadableReply, exc, f"{what}: {exc}") from exc
+
+    @staticmethod
+    def _pages(get, max_pages: int):
+        """The entries of ``get(page)``, page after page."""
+        page, empty = 1, 0
+        while True:
+            items, next_url = get(page)
+            yield from items
+            empty = 0 if items else empty + 1
+            if not next_url or (max_pages and page >= max_pages):
+                return
+            if empty == 2:
+                raise UnreadableReply(f"page {page}: two pages in a row with no entry")
+            page += 1
 
     # ------------------------------------------------------------------
     # Category browsing
@@ -83,17 +117,11 @@ class FaneditClient:
         path = CATEGORIES.get(category, category)
         params = {"pg": page} if page > 1 else None
         html = self._s.get(path, params=params)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def iter_category(self, category: str, max_pages: int = 0) -> Iterator[FaneditSummary]:
         """Yield all fanedits in a category across pages."""
-        page = 1
-        while True:
-            items, next_url = self.get_category(category, page=page)
-            yield from items
-            if not next_url or (max_pages and page >= max_pages):
-                break
-            page += 1
+        yield from self._pages(lambda page: self.get_category(category, page=page), max_pages)
 
     # ------------------------------------------------------------------
     # Search
@@ -128,7 +156,7 @@ class FaneditClient:
         if page > 1:
             params["pg"] = page
         html = self._s.get("fanedit-search/search-results/", params=params)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def iter_search(
         self,
@@ -139,15 +167,8 @@ class FaneditClient:
         max_pages: int = 0,
     ) -> Iterator[FaneditSummary]:
         """Yield all search results across pages."""
-        page = 1
-        while True:
-            items, next_url = self.search(
-                keywords, scope=scope, query_type=query_type, order=order, page=page
-            )
-            yield from items
-            if not next_url or (max_pages and page >= max_pages):
-                break
-            page += 1
+        yield from self._pages(lambda page: self.search(
+            keywords, scope=scope, query_type=query_type, order=order, page=page), max_pages)
 
     # ------------------------------------------------------------------
     # Tag / franchise browsing
@@ -169,18 +190,12 @@ class FaneditClient:
         if page > 1:
             params["pg"] = page
         html = self._s.get(path, params=params)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def iter_by_tag(
         self, tag_type: str, tag_value: str, max_pages: int = 0
     ) -> Iterator[FaneditSummary]:
-        page = 1
-        while True:
-            items, next_url = self.get_by_tag(tag_type, tag_value, page=page)
-            yield from items
-            if not next_url or (max_pages and page >= max_pages):
-                break
-            page += 1
+        yield from self._pages(lambda page: self.get_by_tag(tag_type, tag_value, page=page), max_pages)
 
     # ------------------------------------------------------------------
     # Curated lists
@@ -188,19 +203,19 @@ class FaneditClient:
 
     def get_latest(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         html = self._s.get("latest-ifdb-fanedits/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def get_top_trusted_rated(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         html = self._s.get("top-trusted-reviewer-rated-fanedits/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def get_top_user_rated(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         html = self._s.get("top-user-rated-fanedits/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def get_most_popular(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         html = self._s.get("most-popular/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def get_award_winners(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         return self.get_by_tag("award", "fanedit-of-the-month", page=page)
@@ -242,7 +257,7 @@ class FaneditClient:
         if not url.startswith("http"):
             url = "https://fanedit.org/" + url.strip("/") + "/"
         html = self._s.get(url)
-        return parse_detail_page(html, url)
+        return self._read(parse_detail_page, html, url, url)
 
     def crawl(
         self,
@@ -310,17 +325,11 @@ class FaneditClient:
         ``get_user_reviews()`` without needing to know the username.
         """
         html = self._s.get("reviewer-rank/", params={"pg": page} if page > 1 else None)
-        return parse_reviewer_rank_page(html)
+        return self._read(parse_reviewer_rank_page, html, "reviewer rank")
 
     def iter_reviewer_rank(self, max_pages: int = 0) -> Iterator[ReviewerEntry]:
         """Yield all reviewers from the leaderboard across pages."""
-        page = 1
-        while True:
-            entries, next_url = self.get_reviewer_rank(page=page)
-            yield from entries
-            if not next_url or (max_pages and page >= max_pages):
-                break
-            page += 1
+        yield from self._pages(lambda page: self.get_reviewer_rank(page=page), max_pages)
 
     # ------------------------------------------------------------------
     # Reviews by user
@@ -355,7 +364,7 @@ class FaneditClient:
         if page > 1:
             params["pg"] = page
         html = self._s.get(f"my-reviews/{user_id}/", params=params)
-        return parse_user_reviews_page(html)
+        return self._read(parse_user_reviews_page, html, "user reviews")
 
     def iter_user_reviews(
         self,
@@ -364,23 +373,17 @@ class FaneditClient:
         max_pages: int = 0,
     ) -> Iterator[UserReviewEntry]:
         """Yield all reviews written by a user across pages."""
-        page = 1
-        while True:
-            reviews, next_url = self.get_user_reviews(user_id, page=page, order=order)
-            yield from reviews
-            if not next_url or (max_pages and page >= max_pages):
-                break
-            page += 1
+        yield from self._pages(lambda page: self.get_user_reviews(user_id, page=page, order=order), max_pages)
 
     def get_latest_user_reviews(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         """Return the latest user reviews feed (all users)."""
         html = self._s.get("latest-user-reviews/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     def get_latest_trusted_reviews(self, page: int = 1) -> tuple[List[FaneditSummary], Optional[str]]:
         """Return the latest trusted-reviewer reviews feed."""
         html = self._s.get("latest-trusted-reviewer-reviews/", params={"pg": page} if page > 1 else None)
-        return parse_listing_page(html)
+        return self._read(parse_listing_page, html, "listing")
 
     # ------------------------------------------------------------------
     # News
@@ -389,7 +392,7 @@ class FaneditClient:
     def get_news(self) -> List[NewsArticle]:
         """Return the news front page article cards (up to ~15 articles)."""
         html = self._s.get("forums/news-publisher/")
-        return parse_news_listing(html)
+        return self._read(parse_news_listing, html, "news")
 
     def get_news_article(self, url: str) -> NewsArticle:
         """Fetch a full news article, including body text and mentioned IFDB URLs.
@@ -398,6 +401,8 @@ class FaneditClient:
         ``/forums/news-publisher/some-article.185/``.
         """
         if not url.startswith("http"):
+            if url and not url.startswith("/"):
+                raise ValueError(f"not a URL or a path that starts with '/': {url!r}")
             url = "https://fanedit.org" + url
         html = self._s.get(url)
-        return parse_news_article(html, url)
+        return self._read(parse_news_article, html, url, url)
