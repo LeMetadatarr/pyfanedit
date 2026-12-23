@@ -17,7 +17,7 @@ FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0,
 |---|---|---|---|
 | `impersonate` | `str` | `"chrome120"` | Browser profile passed to `curl_cffi` for TLS fingerprinting |
 | `cache_ttl` | `float` | `300.0` | Seconds before a cached response expires. `0` disables caching |
-| `timeout` | `float` | `30` | Time limit of one request in seconds. Not used with `session` |
+| `timeout` | `float` | `30` | Time limit of one direct request in seconds. FlareSolverr, Browserless and Wayback keep their own limits. Not used with `session` |
 
 ---
 
