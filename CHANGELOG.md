@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.4a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.4a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.3a1...0.4.4a1)
+
+**Merged pull requests:**
+
+- fix: raise the error classes of the client contract [\#34](https://github.com/LeMetadatarr/pyfanedit/pull/34) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.3a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.2a1...0.4.3a1)
