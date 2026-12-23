@@ -2,20 +2,22 @@
 
 ## FaneditClient
 
-`pyfanedit/client.py:27`
+`pyfanedit/client.py:34`
 
-The single entry point for all fanedit.org interactions. Wraps a `Session` internally.
+The single entry point for all fanedit.org interactions. It wraps a `Session` internally.
 
 ### Constructor
 
 ```python
-FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0)
+FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0,
+              session=None, session_factory=None, timeout: float = 30)
 ```
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `impersonate` | `str` | `"chrome120"` | Browser profile passed to `curl_cffi` for TLS fingerprinting |
-| `cache_ttl` | `float` | `300.0` | Seconds before a cached response expires; `0` disables caching |
+| `cache_ttl` | `float` | `300.0` | Seconds before a cached response expires. `0` disables caching |
+| `timeout` | `float` | `30` | Time limit of one direct request in seconds. FlareSolverr, Browserless and Wayback keep their own limits. Not used with `session` |
 
 ---
 
@@ -23,7 +25,7 @@ FaneditClient(impersonate: str = "chrome120", cache_ttl: float = 300.0)
 
 #### `get_category`
 
-`pyfanedit/client.py:37`
+`pyfanedit/client.py:70`
 
 ```python
 get_category(category: str, page: int = 1) -> tuple[list[FaneditSummary], str | None]
@@ -33,10 +35,10 @@ Return one page of a named category.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `category` | `str` | — | A key from `CATEGORIES` (e.g. `"fanfix"`) or a raw URL path |
+| `category` | `str` | - | A key from `CATEGORIES` (e.g. `"fanfix"`) or a raw URL path |
 | `page` | `int` | `1` | 1-based page number |
 
-Returns `(items, next_page_url)` where `next_page_url` is `None` on the last page.
+Returns `(items, next_page_url)`. `next_page_url` is `None` on the last page.
 
 ```python
 items, next_page = client.get_category("fanfix")
@@ -45,19 +47,18 @@ print(items[0].title, next_page)
 
 #### `iter_category`
 
-`pyfanedit/client.py:52`
+`pyfanedit/client.py:85`
 
 ```python
 iter_category(category: str, max_pages: int = 0) -> Iterator[FaneditSummary]
 ```
 
-Yield every fanedit in a category across all pages. Set `max_pages` to a positive integer
-to stop early.
+Yield every fanedit in a category across all pages. Set `max_pages` to a positive integer to stop early.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `category` | `str` | — | Same as `get_category` |
-| `max_pages` | `int` | `0` | Maximum pages to fetch; `0` means unlimited |
+| `category` | `str` | - | Same as `get_category` |
+| `max_pages` | `int` | `0` | Maximum pages to fetch. `0` means unlimited |
 
 ```python
 for edit in client.iter_category("extended", max_pages=2):
@@ -70,7 +71,7 @@ for edit in client.iter_category("extended", max_pages=2):
 
 #### `search`
 
-`pyfanedit/client.py:67`
+`pyfanedit/client.py:99`
 
 ```python
 search(
@@ -86,10 +87,10 @@ Search the IFDB and return one page of results.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `keywords` | `str` | — | Search terms |
+| `keywords` | `str` | - | Search terms |
 | `scope` | `str` | `"title"` | `"title"` or `"reviews"` |
 | `query_type` | `str` | `"all"` | `"all"` (match all words), `"any"` (match any word), `"exact"` (exact phrase) |
-| `order` | `str` | `"rdate"` | Sort order — see `ORDER_CHOICES` |
+| `order` | `str` | `"rdate"` | Sort order - see `ORDER_CHOICES` |
 | `page` | `int` | `1` | 1-based page number |
 
 Returns `(items, next_page_url)`.
@@ -100,7 +101,7 @@ results, next_page = client.search("batman", order="rvote")
 
 #### `iter_search`
 
-`pyfanedit/client.py:98`
+`pyfanedit/client.py:130`
 
 ```python
 iter_search(
@@ -112,8 +113,7 @@ iter_search(
 ) -> Iterator[FaneditSummary]
 ```
 
-Yield all search results across pages. Parameters match `search` except `page` is managed
-internally. `max_pages=0` means no limit.
+Yield all search results across pages. Parameters match `search`, except `page` is managed internally. `max_pages=0` means no limit.
 
 ```python
 for edit in client.iter_search("star trek", query_type="any", max_pages=5):
@@ -126,7 +126,7 @@ for edit in client.iter_search("star trek", query_type="any", max_pages=5):
 
 #### `get_by_tag`
 
-`pyfanedit/client.py:120`
+`pyfanedit/client.py:153`
 
 ```python
 get_by_tag(tag_type: str, tag_value: str, page: int = 1) -> tuple[list[FaneditSummary], str | None]
@@ -136,8 +136,8 @@ Browse by a structured tag. Returns `(items, next_page_url)`.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `tag_type` | `str` | — | Tag dimension (e.g. `"franchise"`, `"faneditorname"`) |
-| `tag_value` | `str` | — | Slugified tag value (e.g. `"star-wars"`) |
+| `tag_type` | `str` | - | Tag dimension (e.g. `"franchise"`, `"faneditorname"`) |
+| `tag_value` | `str` | - | Slugified tag value (e.g. `"star-wars"`) |
 | `page` | `int` | `1` | 1-based page number |
 
 ```python
@@ -146,7 +146,7 @@ items, _ = client.get_by_tag("franchise", "star-wars")
 
 #### `iter_by_tag`
 
-`pyfanedit/client.py:138`
+`pyfanedit/client.py:171`
 
 ```python
 iter_by_tag(tag_type: str, tag_value: str, max_pages: int = 0) -> Iterator[FaneditSummary]
@@ -172,7 +172,7 @@ method(page: int = 1) -> tuple[list[FaneditSummary], str | None]
 | `get_most_popular` | `most-popular/` | Most viewed edits |
 | `get_award_winners` | tag `award/fanedit-of-the-month` | Fanedit of the Month winners |
 
-`pyfanedit/client.py:153`
+`pyfanedit/client.py:186`
 
 ```python
 items, next_page = client.get_top_user_rated()
@@ -184,7 +184,7 @@ items, next_page = client.get_top_user_rated()
 
 #### `get_detail`
 
-`pyfanedit/client.py:176`
+`pyfanedit/client.py:232`
 
 ```python
 get_detail(url: str) -> FaneditDetail
@@ -209,20 +209,19 @@ print(detail.imdb_id, detail.genre, detail.time_cut)
 
 #### `get_reviewer_rank`
 
-`pyfanedit/client.py:190`
+`pyfanedit/client.py:258`
 
 ```python
 get_reviewer_rank(page: int = 1) -> tuple[list[ReviewerEntry], str | None]
 ```
 
-Return one page of the reviewer leaderboard (approximately 50 entries per page).
+Return one page of the reviewer leaderboard (about 50 entries per page).
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `page` | `int` | `1` | 1-based page number |
 
-Returns `(entries, next_page_url)` where `next_page_url` is `None` on the last page.
-Each `ReviewerEntry` includes a `user_id` that can be passed directly to `get_user_reviews`.
+Returns `(entries, next_page_url)`. `next_page_url` is `None` on the last page. Each `ReviewerEntry` includes a `user_id` that you can pass directly to `get_user_reviews`.
 
 ```python
 entries, _ = client.get_reviewer_rank()
@@ -231,7 +230,7 @@ print(entries[0].username, entries[0].review_count, entries[0].helpful_pct)
 
 #### `iter_reviewer_rank`
 
-`pyfanedit/client.py:199`
+`pyfanedit/client.py:267`
 
 ```python
 iter_reviewer_rank(max_pages: int = 0) -> Iterator[ReviewerEntry]
@@ -250,7 +249,7 @@ for reviewer in client.iter_reviewer_rank(max_pages=2):
 
 #### `get_user_reviews`
 
-`pyfanedit/client.py:224`
+`pyfanedit/client.py:292`
 
 ```python
 get_user_reviews(
@@ -264,9 +263,9 @@ Return one page of reviews written by a specific user.
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `user_id` | `int` | — | Numeric jReviews user ID from `ReviewerEntry.user_id` |
+| `user_id` | `int` | - | Numeric jReviews user ID from `ReviewerEntry.user_id` |
 | `page` | `int` | `1` | 1-based page number |
-| `order` | `str` | `"rdate"` | Sort order — see `REVIEW_ORDER_CHOICES` |
+| `order` | `str` | `"rdate"` | Sort order - see `REVIEW_ORDER_CHOICES` |
 
 Returns `(reviews, next_page_url)`.
 
@@ -278,7 +277,7 @@ for r in reviews:
 
 #### `iter_user_reviews`
 
-`pyfanedit/client.py:244`
+`pyfanedit/client.py:312`
 
 ```python
 iter_user_reviews(
@@ -297,7 +296,7 @@ for review in client.iter_user_reviews(1234, max_pages=5):
 
 #### `get_latest_user_reviews`
 
-`pyfanedit/client.py:259`
+`pyfanedit/client.py:327`
 
 ```python
 get_latest_user_reviews(page: int = 1) -> tuple[list[FaneditSummary], str | None]
@@ -311,7 +310,7 @@ items, _ = client.get_latest_user_reviews()
 
 #### `get_latest_trusted_reviews`
 
-`pyfanedit/client.py:264`
+`pyfanedit/client.py:332`
 
 ```python
 get_latest_trusted_reviews(page: int = 1) -> tuple[list[FaneditSummary], str | None]
@@ -329,15 +328,13 @@ items, _ = client.get_latest_trusted_reviews()
 
 #### `get_news`
 
-`pyfanedit/client.py:273`
+`pyfanedit/client.py:341`
 
 ```python
 get_news() -> list[NewsArticle]
 ```
 
-Return the news front page article cards (up to approximately 15 articles). Card-level
-fields are populated; `body_html`, `body_text`, `views`, `category`, and
-`mentioned_fanedit_urls` are always empty — call `get_news_article` for those.
+Return the news front-page article cards (about 15 articles at most). Card-level fields are populated. `body_html`, `body_text`, `views`, `category`, and `mentioned_fanedit_urls` are always empty - call `get_news_article` for those.
 
 ```python
 articles = client.get_news()
@@ -347,13 +344,13 @@ for a in articles:
 
 #### `get_news_article`
 
-`pyfanedit/client.py:278`
+`pyfanedit/client.py:346`
 
 ```python
 get_news_article(url: str) -> NewsArticle
 ```
 
-Fetch a full news article including body text and IFDB URLs mentioned in the body.
+Fetch a full news article, including body text and IFDB URLs mentioned in the body.
 
 | Parameter | Type | Description |
 |---|---|---|
@@ -369,11 +366,23 @@ for fanedit_url in article.mentioned_fanedit_urls:
 
 ---
 
+## Errors
+
+A failed call raises a subclass of `FaneditError`: see [Errors](errors.md). A real listing page with no entry gives an empty list.
+
+`crawl(..., on_error=None)` raises on a detail page that fails. With `on_error`, it calls `on_error(url, exception)` and goes on, until 10 pages in a row fail.
+
+The bulk export (`python -m pyfanedit.dataset`) stops at the first page that fails. Run it again to continue.
+
+`search_by_original_title` reads all result pages.
+
+---
+
 ## Constants
 
 ### `CATEGORIES`
 
-`pyfanedit/client.py:11`
+`pyfanedit/client.py:18`
 
 ```python
 CATEGORIES = {
@@ -392,7 +401,7 @@ CATEGORIES = {
 
 ### `ORDER_CHOICES`
 
-`pyfanedit/client.py:24`
+`pyfanedit/client.py:31`
 
 ```python
 ORDER_CHOICES = ("rdate", "date", "modified", "alpha", "rratio", "rvote")
@@ -409,7 +418,7 @@ ORDER_CHOICES = ("rdate", "date", "modified", "alpha", "rratio", "rvote")
 
 ### `REVIEW_ORDER_CHOICES`
 
-`pyfanedit/client.py:213`
+`pyfanedit/client.py:281`
 
 Controls the sort order for `get_user_reviews` and `iter_user_reviews`.
 
@@ -445,12 +454,11 @@ REVIEW_ORDER_CHOICES = (
 
 `pyfanedit/models.py:28`
 
-Populated from listing pages (category, search, tag, curated lists). Fields that require
-the detail page are always `None` here.
+Populated from listing pages (category, search, tag, curated lists). Fields that need the detail page are always `None` here.
 
 | Field | Type | Nullable | Source on page |
 |---|---|---|---|
-| `fanedit_id` | `int` | Yes — always `None` on summary | WordPress `postid-NNN` body class (detail page only) |
+| `fanedit_id` | `int` | Yes - always `None` on summary | WordPress `postid-NNN` body class (detail page only) |
 | `slug` | `str` | Yes | Derived from URL path (`_slug_from_url`) |
 | `title` | `str` | No | `.jrListingTitle a` text |
 | `url` | `str` | No | `.jrListingTitle a` href |
@@ -474,8 +482,7 @@ the detail page are always `None` here.
 
 `pyfanedit/models.py:51`
 
-Populated from a single fanedit detail page. Contains all `FaneditSummary` fields (with
-the same-named counterparts) plus the additional fields below.
+Populated from a single fanedit detail page. Contains all `FaneditSummary` fields (with the same-named counterparts) plus the additional fields below.
 
 | Field | Type | Nullable | Source on page |
 |---|---|---|---|
@@ -486,8 +493,8 @@ the same-named counterparts) plus the additional fields below.
 | `cover_url` | `str` | Yes | `.jrMediaPhoto` `data-jr-src` or `src` |
 | `faneditor` | `str` | Yes | `jrFieldRow` label `"faneditor name:"` |
 | `original_title` | `str` | Yes | `jrFieldRow` label `"original movie/show title:"` |
-| `genre` | `list[str]` | Yes | `jrFieldRow` label `"genre:"` — list of linked tags |
-| `franchise` | `list[str]` | Yes | `jrFieldRow` label `"franchise:"` — list of linked tags |
+| `genre` | `list[str]` | Yes | `jrFieldRow` label `"genre:"` - list of linked tags |
+| `franchise` | `list[str]` | Yes | `jrFieldRow` label `"franchise:"` - list of linked tags |
 | `fanedit_type` | `str` | Yes | `jrFieldRow` label `"fanedit type:"` |
 | `imdb_id` | `str` | Yes | First `/(tt\d+)` match in any `<a href>` on the page |
 | `original_release_date` | `str` | Yes | `jrFieldRow` label `"original release date:"` |
@@ -497,7 +504,7 @@ the same-named counterparts) plus the additional fields below.
 | `time_cut` | `str` | Yes | `jrFieldRow` label `"time cut:"` |
 | `time_added` | `str` | Yes | `jrFieldRow` label `"time added:"` |
 | `subtitles` | `str` | Yes | `jrFieldRow` label `"subtitles available:"` |
-| `available_in` | `str` | Yes | `jrFieldRow` label `"available in:"` |
+| `available_in` | `str` | Yes | `jrFieldRow` label `"available in:"`, or `"HD"` for `"available in HD: Yes"` |
 | `release_information` | `str` | Yes | `jrFieldRow` label `"release information:"` |
 | `synopsis` | `str` | Yes | `jrFieldRow` label `"synopsis:"` |
 | `additional_notes` | `str` | Yes | `jrFieldRow` label `"additional notes:"` |
@@ -537,7 +544,7 @@ the same-named counterparts) plus the additional fields below.
 
 `pyfanedit/models.py:6`
 
-All fields are `Optional[float]`, defaulting to `None` if the rating row is absent.
+All fields are `Optional[float]`, and default to `None` if the rating row is absent.
 
 | Field | Label on page |
 |---|---|
@@ -554,8 +561,7 @@ All fields are `Optional[float]`, defaulting to `None` if the rating row is abse
 
 `pyfanedit/models.py:101`
 
-One row from the reviewer leaderboard (`/reviewer-rank/`). The `user_id` field is the
-stable numeric key used by `get_user_reviews`.
+One row from the reviewer leaderboard (`/reviewer-rank/`). The `user_id` field is the stable numeric key used by `get_user_reviews`.
 
 | Field | Type | Nullable | Source |
 |---|---|---|---|
@@ -574,9 +580,7 @@ stable numeric key used by `get_user_reviews`.
 
 `pyfanedit/models.py:113`
 
-One review from a user's review list page (`/my-reviews/{user_id}/`). Contains the
-fanedit being reviewed and the ratings given, but not the review body text (which is only
-available on the fanedit detail page).
+One review from a user's review list page (`/my-reviews/{user_id}/`). Contains the fanedit being reviewed and the ratings given, but not the review body text (that text is only available on the fanedit detail page).
 
 | Field | Type | Nullable | Source |
 |---|---|---|---|
@@ -594,9 +598,7 @@ available on the fanedit detail page).
 
 `pyfanedit/models.py:124`
 
-A news article. Fields from the listing card are always populated when returned by
-`get_news`. Fields marked "article page only" are `None` from `get_news` and populated
-only when fetching a specific article via `get_news_article`.
+A news article. Fields from the listing card are always populated when `get_news` returns them. Fields marked "article page only" are `None` from `get_news`, and are populated only when you fetch a specific article with `get_news_article`.
 
 | Field | Type | Nullable | Source |
 |---|---|---|---|
@@ -608,16 +610,11 @@ only when fetching a specific article via `get_news_article`.
 | `author_user_id` | `int` | Yes | `data-user-id` attribute on the avatar link |
 | `published_at` | `str` | Yes | `time` element `datetime` attribute (ISO string) |
 | `reading_time` | `str` | Yes | `li.newsCard-date` text containing `"min read"` |
-| `views` | `int` | Yes | Article page only — `"Views N"` in `.pairs--justified` |
-| `category` | `str` | Yes | Article page only — last breadcrumb link text |
-| `body_html` | `str` | Yes | Article page only — raw HTML of `.bbWrapper` |
-| `body_text` | `str` | Yes | Article page only — plain text of `.bbWrapper` |
-| `mentioned_fanedit_urls` | `list[str]` | No (empty list) | Article page only — all `<a href>` inside `.bbWrapper` pointing to `fanedit.org` but not to `/forums/` |
+| `views` | `int` | Yes | Article page only - `"Views N"` in `.pairs--justified` |
+| `category` | `str` | Yes | Article page only - last breadcrumb link text |
+| `body_html` | `str` | Yes | Article page only - raw HTML of `.bbWrapper` |
+| `body_text` | `str` | Yes | Article page only - plain text of `.bbWrapper` |
+| `mentioned_fanedit_urls` | `list[str]` | No (empty list) | Article page only - all `<a href>` inside `.bbWrapper` pointing to `fanedit.org` but not to `/forums/` |
 
 ---
-
-## See also
-
-- [Quick Start](quickstart.md)
-- [IDs, IMDB Mapping, and Metadata](ids-and-metadata.md)
-- [Advanced Usage](advanced.md)
+[← Quick Start](quickstart.md) · [Home](index.md) · [IDs, IMDB Mapping, and Metadata →](ids-and-metadata.md)

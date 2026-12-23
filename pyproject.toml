@@ -8,14 +8,17 @@ dynamic = ["version"]
 description = "Scraping client for fanedit.org IFDB"
 license = { text = "Apache-2.0" }
 authors = [{ name = "JarbasAi", email = "jarbasai@mailfence.com" }]
-requires-python = ">=3.8"
-dependencies = ["beautifulsoup4", "curl_cffi", "pydantic>=2.0"]
+requires-python = ">=3.11"
+dependencies = ["beautifulsoup4", "requests", "pydantic>=2.0", "mediavocab>=2.0.0a0"]
 
 [project.optional-dependencies]
-test = ["pytest"]
+stealth = ["curl_cffi", "unblock_requests"]
+test = ["pytest", "curl_cffi", "harvestkit>=0.3.1a1"]
+# Note: cassette-backed scraper tests are file-driven (curl_cffi is not
+# vcrpy-compatible). See tests/conftest.py for the cassette protocol.
 
 [project.urls]
-Homepage = "https://github.com/OpenJarbas/pyfanedit"
+Homepage = "https://github.com/LeMetadatarr/pyfanedit"
 
 [tool.setuptools.dynamic]
 version = { attr = "pyfanedit.version.__version__" }

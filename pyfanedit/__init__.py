@@ -1,4 +1,9 @@
 from pyfanedit.client import CATEGORIES, FaneditClient
+from pyfanedit.converters import fanedit_to_release
+from pyfanedit.errors import (
+    AccessDenied, FaneditError, NotFound, Unavailable, UnexpectedPageError,
+    UnreadableReply,
+)
 from pyfanedit.models import (
     FaneditDetail, FaneditSummary,
     NewsArticle, Review, ReviewRatings,
@@ -17,4 +22,11 @@ __all__ = [
     "Review",
     "ReviewRatings",
     "CATEGORIES",
+    "fanedit_to_release",
+    "UnexpectedPageError",
+    "FaneditError",
+    "NotFound",
+    "Unavailable",
+    "AccessDenied",
+    "UnreadableReply",
 ]

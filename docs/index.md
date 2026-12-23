@@ -1,18 +1,17 @@
 # pyfanedit
 
-Python scraping client for [fanedit.org](https://fanedit.org) (IFDB — the Internet Fanedit Database).
+Python scraping client for [fanedit.org](https://fanedit.org) (IFDB - the Internet Fanedit Database).
 
 ## Overview
 
-fanedit.org hosts the IFDB, a community-curated catalogue of fan-edited films and TV shows. Entries
-cover cut-downs, extended editions, TV-to-movie conversions, preservations, and more. The site has no
-public API, so pyfanedit scrapes HTML pages using `curl_cffi` (for TLS fingerprint bypass) and
-`BeautifulSoup`, then returns structured Pydantic models.
+fanedit.org hosts the IFDB, a community-curated catalogue of fan-edited films and TV shows. Entries include cut-downs, extended editions, TV-to-movie conversions, and other formats such as preservations. The site has no public API, so pyfanedit scrapes HTML pages with `curl_cffi` (for TLS fingerprint bypass) and `BeautifulSoup`, then returns structured Pydantic models.
 
 ## Quick Install
 
 ```bash
-pip install pyfanedit
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow pyfanedit
 ```
 
 ## Hello World
@@ -30,7 +29,7 @@ for r in results[:3]:
 
 | Class | Purpose | Source |
 |---|---|---|
-| `FaneditClient` | All user-facing methods (search, browse, detail, reviewers, news) | `pyfanedit/client.py:27` |
+| `FaneditClient` | All user-facing methods (search, browse, detail, reviewers, news) | `pyfanedit/client.py:34` |
 | `FaneditSummary` | Lightweight record from listing/search pages | `pyfanedit/models.py:28` |
 | `FaneditDetail` | Full record from a single fanedit page | `pyfanedit/models.py:51` |
 | `Review` | One user or editor review embedded in a detail page | `pyfanedit/models.py:15` |
@@ -38,16 +37,17 @@ for r in results[:3]:
 | `ReviewerEntry` | One row from the reviewer leaderboard | `pyfanedit/models.py:101` |
 | `UserReviewEntry` | One review from a user's review list page | `pyfanedit/models.py:113` |
 | `NewsArticle` | A news article card or full article with body text | `pyfanedit/models.py:124` |
-| `Session` | HTTP layer with caching and TLS impersonation | `pyfanedit/session.py:14` |
+| `Session` | HTTP layer with caching and TLS impersonation | `pyfanedit/session.py:79` |
 
 ## Contents
 
-- [Quick Start](quickstart.md) — install, first search, pagination, common pitfalls
-- [API Reference](reference.md) — every method and every model field
-- [IDs, IMDB Mapping, and Metadata](ids-and-metadata.md) — identifier types and field availability matrix
-- [Advanced Usage](advanced.md) — custom sessions, bulk export, reviewer feeds, news integration, extending the parser
+- [Quick Start](quickstart.md) - install, first search, pagination, common pitfalls
+- [API Reference](reference.md) - every method and every model field
+- [IDs, IMDB Mapping, and Metadata](ids-and-metadata.md) - identifier types and field availability matrix
+- [Advanced Usage](advanced.md) - custom sessions, bulk export, reviewer feeds, news integration, extending the parser
+- [Errors](errors.md) - the error classes and what each release raised
 
 ## See also
 
 - [fanedit.org](https://fanedit.org)
-- [GitHub repository](https://github.com/OpenJarbas/pyfanedit)
+- [GitHub repository](https://github.com/LeMetadatarr/pyfanedit)
