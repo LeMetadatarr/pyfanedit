@@ -28,16 +28,34 @@ from pyfanedit.models import FaneditDetail, FaneditSummary
 # (fanfix, fanmix, fanedit_short) live in the free-text subtype slot in
 # `Work.extra` per spec §4.2.
 _FANEDIT_TYPE_MAP: dict = {
-    "fanfix":        (VariantKind.FANEDIT,     "fanfix"),
-    "fanmix":        (VariantKind.FANEDIT,     "fanmix"),
-    "extended":      (VariantKind.EXTENDED,    None),
-    "tv_to_movie":   (VariantKind.TV_TO_MOVIE, None),
-    "movie_to_tv":   (VariantKind.MOVIE_TO_TV, None),
-    "shorts":        (VariantKind.FANEDIT,     "fanedit_short"),
-    "special":       (VariantKind.FANEDIT,     None),
-    "preservation":  (VariantKind.PRESERVATION, None),
-    "documentary":   (VariantKind.OTHER,       None),
+    "fanfix":             (VariantKind.FANEDIT,      "fanfix"),
+    "fanmix":             (VariantKind.FANEDIT,      "fanmix"),
+    "extended edition":   (VariantKind.EXTENDED,     None),
+    "tv-to-movie":        (VariantKind.TV_TO_MOVIE,  None),
+    "movie-to-tv":        (VariantKind.MOVIE_TO_TV,  None),
+    "short":              (VariantKind.FANEDIT,      "fanedit_short"),
+    "special project":    (VariantKind.FANEDIT,      None),
+    "preservation":       (VariantKind.PRESERVATION, None),
+    "documentary/review": (VariantKind.OTHER,        None),
 }
+
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july",
+           "august", "september", "october", "november", "december")
+
+
+def _iso_date(text: Optional[str]) -> Optional[str]:
+    """``"April 2026"`` as ``"2026-04"``; an ISO date as it is; else None."""
+    if not text:
+        return None
+    text = text.strip()
+    if re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", text):
+        return text
+    m = re.fullmatch(r"([A-Za-z]+)\s+(\d{4})", text)
+    if m and len(m.group(1)) >= 3:
+        for number, name in enumerate(_MONTHS, 1):
+            if name.startswith(m.group(1).lower()):
+                return f"{m.group(2)}-{number:02d}"
+    return None
 
 
 def _parse_runtime_seconds(text: Optional[str]) -> Optional[float]:
@@ -242,17 +260,10 @@ def fanedit_to_release(fanedit: Union[FaneditSummary, FaneditDetail]) -> MvRelea
     # ------------------------------------------------------------------
     # Year — fanedit recut year, NOT the source movie's year.
     # ------------------------------------------------------------------
-    year: Optional[int] = None
-    if isinstance(fanedit, FaneditDetail) and fanedit.fanedit_release_date:
-        try:
-            year = int(str(fanedit.fanedit_release_date)[:4])
-        except (ValueError, TypeError):
-            pass
-    elif getattr(fanedit, "release_date", None):
-        try:
-            year = int(str(fanedit.release_date)[:4])
-        except (ValueError, TypeError):
-            pass
+    release_date_str = _iso_date(
+        fanedit.fanedit_release_date if isinstance(fanedit, FaneditDetail)
+        else fanedit.release_date)
+    year = int(release_date_str[:4]) if release_date_str else None
 
     # ------------------------------------------------------------------
     # FANEDIT_OF source-Work backlink. ``Work`` has no first-class
@@ -274,16 +285,6 @@ def fanedit_to_release(fanedit: Union[FaneditSummary, FaneditDetail]) -> MvRelea
         )
         relation = WorkRelation(kind=WorkRelationKind.FANEDIT_OF, target=source_work)
         extra["work_relations"] = [relation.model_dump(mode="json")]
-
-    # ------------------------------------------------------------------
-    # Release-level publication date (recut date, parsed by mediavocab's
-    # IsoDate validator — no manual datetime parsing here).
-    # ------------------------------------------------------------------
-    release_date_str: Optional[str] = None
-    if isinstance(fanedit, FaneditDetail) and fanedit.fanedit_release_date:
-        release_date_str = fanedit.fanedit_release_date
-    elif getattr(fanedit, "release_date", None):
-        release_date_str = fanedit.release_date
 
     # PlaybackType.VIDEO — fanedits are always video works.
     extra.setdefault("playback_type", PlaybackType.VIDEO.value)
@@ -337,10 +338,4 @@ def fanedit_to_release(fanedit: Union[FaneditSummary, FaneditDetail]) -> MvRelea
     if release_date_str:
         release_kwargs["release_date"] = release_date_str
 
-    try:
-        return MvRelease(**release_kwargs)
-    except Exception:
-        # If the date string fails mediavocab's IsoDate validator, drop it
-        # rather than fail the whole conversion.
-        release_kwargs.pop("release_date", None)
-        return MvRelease(**release_kwargs)
+    return MvRelease(**release_kwargs)

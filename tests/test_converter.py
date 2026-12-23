@@ -36,14 +36,14 @@ def _summary(**kwargs) -> FaneditSummary:
     [
         ("fanfix",       VariantKind.FANEDIT,      MediaType.MOVIE,           "fanfix"),
         ("fanmix",       VariantKind.FANEDIT,      MediaType.MOVIE,           "fanmix"),
-        ("shorts",       VariantKind.FANEDIT,      MediaType.MOVIE,           "fanedit_short"),
-        ("special",      VariantKind.FANEDIT,      MediaType.MOVIE,           None),
-        ("extended",     VariantKind.EXTENDED,     MediaType.MOVIE,           None),
+        ("Short",        VariantKind.FANEDIT,      MediaType.MOVIE,           "fanedit_short"),
+        ("Special Project",    VariantKind.FANEDIT,      MediaType.MOVIE,           None),
+        ("Extended Edition",   VariantKind.EXTENDED,     MediaType.MOVIE,           None),
         ("preservation", VariantKind.PRESERVATION, MediaType.MOVIE,           None),
-        ("documentary",  VariantKind.OTHER,        MediaType.MOVIE,           None),
-        ("tv_to_movie",  VariantKind.TV_TO_MOVIE,  MediaType.MOVIE,           None),
+        ("Documentary/Review", VariantKind.OTHER,        MediaType.MOVIE,           None),
+        ("TV-to-Movie",  VariantKind.TV_TO_MOVIE,  MediaType.MOVIE,           None),
         # Per spec axiom 12, MOVIE_TO_TV produces an EPISODIC_SERIES Work.
-        ("movie_to_tv",  VariantKind.MOVIE_TO_TV,  MediaType.EPISODIC_SERIES, None),
+        ("Movie-to-TV",  VariantKind.MOVIE_TO_TV,  MediaType.EPISODIC_SERIES, None),
     ],
 )
 def test_type_mapping(raw_type, expected_variant, expected_media, expected_subtype):

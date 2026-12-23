@@ -53,6 +53,18 @@ _REVIEW_RATING_MAP = {
 }
 
 
+class UnexpectedPageError(RuntimeError):
+    """The reply is not the asked page: a block or error page, or a page with a
+    new layout."""
+
+
+def _check_empty(soup: BeautifulSoup, entry_class: str, what: str) -> None:
+    """Raise unless a page that gave no entry is a real page without any."""
+    if soup.find(class_="jr-page") is None or soup.find(class_=entry_class) is not None:
+        title = soup.title.get_text(strip=True) if soup.title else None
+        raise UnexpectedPageError(f"no {what} read from a page titled {title!r}")
+
+
 def _parse_overall_rating(el: Optional[Tag]) -> Tuple[Optional[float], Optional[int]]:
     if el is None:
         return None, None
@@ -61,9 +73,9 @@ def _parse_overall_rating(el: Optional[Tag]) -> Tuple[Optional[float], Optional[
         return None, None
     text = val_el.get_text(" ", strip=True)
     count = None
-    count_m = re.search(r"\((\d+)\)", text)
+    count_m = re.search(r"\(\s*([\d,]+)\s*\)", text)
     if count_m:
-        count = int(count_m.group(1))
+        count = int(count_m.group(1).replace(",", ""))
     rating_m = re.match(r"[\d.]+", text)
     rating = float(rating_m.group()) if rating_m else None
     return rating, count
@@ -150,6 +162,12 @@ def _parse_review(review_el: Tag) -> Review:
     # body text
     body = None
     comment_el = review_el.find(class_="jrReviewComment")
+    if comment_el is None:
+        for row in review_el.find_all(class_="jrFieldRow"):
+            label = row.find(class_="jrFieldLabel")
+            if label and label.get_text(strip=True).lower() == "review":
+                comment_el = row.find(class_="jrFieldValue")
+                break
     if comment_el:
         body = comment_el.get_text(" ", strip=True)
 
@@ -333,6 +351,9 @@ def parse_listing_page(html: str) -> Tuple[List[FaneditSummary], Optional[str]]:
                 updated=updated,
             ))
 
+    if not items:
+        _check_empty(soup, "jrListingTitle", "fanedit")
+
     # next page
     next_url: Optional[str] = None
     pagenav = soup.find(class_="jrPagination")
@@ -351,7 +372,12 @@ def parse_detail_page(html: str, url: str) -> FaneditDetail:
     soup = BeautifulSoup(html, "html.parser")
 
     # title
-    title_el = soup.find(class_="jrListingTitle") or soup.find("h1", class_="contentheading")
+    title_el = (soup.select_one('h1 [itemprop="headline"]')
+                or soup.find(class_="jrListingTitle")
+                or soup.find("h1", class_="contentheading"))
+    if title_el is None and soup.find(class_="jrFieldRow") is None:
+        head = soup.title.get_text(strip=True) if soup.title else None
+        raise UnexpectedPageError(f"not a fanedit page, titled {head!r}: {url}")
     title = title_el.get_text(strip=True) if title_el else _slug_from_url(url)
 
     fanedit_id = _wp_post_id(soup)
@@ -366,6 +392,8 @@ def parse_detail_page(html: str, url: str) -> FaneditDetail:
     # fields — deduplicated by label
     seen: dict = {}
     for row in soup.find_all(class_="jrFieldRow"):
+        if row.find_parent(class_="jrReviewLayout"):
+            continue  # a field of a review, not of the fanedit
         lbl = row.find(class_="jrFieldLabel")
         val = row.find(class_="jrFieldValue")
         if lbl and val:
@@ -386,6 +414,10 @@ def parse_detail_page(html: str, url: str) -> FaneditDetail:
             known["franchise"] = [a.get_text(strip=True) for a in val_el.find_all("a")] or [text]
         else:
             extra[raw_key] = text
+
+    # newer pages say "Available in HD: Yes" in place of "Available in:"
+    if extra.get("available in hd:", "").lower() == "yes":
+        known.setdefault("available_in", "HD")
 
     editor_reviews = _parse_reviews(soup, "jrEditorReviewsContainer")
     user_reviews = _parse_reviews(soup, "jrUserReviewsContainer")
@@ -473,6 +505,9 @@ def parse_reviewer_rank_page(html: str) -> Tuple[List[ReviewerEntry], Optional[s
             helpful_pct=helpful_pct,
         ))
 
+    if not entries:
+        _check_empty(soup, "jrRankContent", "reviewer")
+
     next_url: Optional[str] = None
     pagenav = soup.find(class_="jrPagination")
     if pagenav:
@@ -539,6 +574,9 @@ def parse_user_reviews_page(html: str) -> Tuple[List[UserReviewEntry], Optional[
             discussion_url=discussion_url,
             comment_count=comment_count,
         ))
+
+    if not reviews:
+        _check_empty(soup, "jrListingTitle", "review")
 
     next_url: Optional[str] = None
     pagenav = soup.find(class_="jrPagination")
@@ -625,6 +663,9 @@ def parse_news_listing(html: str) -> List[NewsArticle]:
             reading_time=reading_time,
         ))
 
+    if not articles:
+        head = soup.title.get_text(strip=True) if soup.title else None
+        raise UnexpectedPageError(f"no news article read from a page titled {head!r}")
     return articles
 
 
@@ -644,6 +685,8 @@ def parse_news_article(html: str, url: str) -> NewsArticle:
     # title
     title_el = soup.find("h1", class_="p-title-value") or soup.find("h1")
     title = title_el.get_text(strip=True) if title_el else ""
+    if not title or soup.find(class_="bbWrapper") is None:
+        raise UnexpectedPageError(f"not a news article: {url}")
 
     # thumbnail
     thumbnail_url: Optional[str] = None
