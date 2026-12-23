@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.3a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.2a1...0.4.3a1)
+
+**Merged pull requests:**
+
+- fix: read the detail page fields, map fanedit types, fail on unread pages [\#32](https://github.com/LeMetadatarr/pyfanedit/pull/32) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.4.2a1](https://github.com/LeMetadatarr/pyfanedit/tree/0.4.2a1) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyfanedit/compare/0.4.1a1...0.4.2a1)
