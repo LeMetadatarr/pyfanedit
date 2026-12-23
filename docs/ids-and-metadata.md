@@ -183,7 +183,7 @@ These fields come from the quick-view card shown on listing, search, and tag pag
 | `release_information`     | `Work.source_format` (normalised: `BD-25`, `WEB-DL`, `DVD`, `UHD Blu-ray`, `VHS`, …) |
 | `available_in`            | `Release.resolution` (`720p` / `1080p` / `2160p` / …), `Release.hdr` (`HDR10` / `Dolby Vision` / …), `Release.audio_channels` (`5.1` / `stereo` / …) |
 | `genre` (detail)          | `Work.content_genres` (typed, also kept in `extra["genres"]` for legacy round-trip) |
-| `release_date` / `fanedit_release_date` | `Release.release_date` (ISO 8601 - parsed by mediavocab's `IsoDate`), `Work.year` |
+| `release_date` / `fanedit_release_date` | `Release.release_date` (`"April 2026"` becomes `2026-04`), `Work.year` |
 | `franchise`, `intention`, `synopsis`, `editor_rating`, `user_rating` | `Work.extra` |
 
 Notes:

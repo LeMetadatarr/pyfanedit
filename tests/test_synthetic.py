@@ -335,6 +335,7 @@ NEWS_ARTICLE_HTML = """
 NEWS_ARTICLE_MIN_HTML = """
 <html><body>
   <h1>Plain Title</h1>
+  <div class="bbWrapper"></div>
 </body></html>
 """
 
@@ -366,7 +367,7 @@ def test_parse_listing_search_layout():
 
 
 def test_parse_listing_empty():
-    items, nxt = parse_listing_page("<html></html>")
+    items, nxt = parse_listing_page('<div class="jr-page"></div>')
     assert items == []
     assert nxt is None
 
@@ -396,13 +397,14 @@ def test_parse_detail():
 
 
 def test_parse_detail_data_uri_cover_dropped():
-    html = '<html><body><img class="jrMediaPhoto" src="data:image/png;base64,abc"/></body></html>'
+    html = ('<html><body><h1><span itemprop="headline">X</span></h1>'
+            '<img class="jrMediaPhoto" src="data:image/png;base64,abc"/></body></html>')
     d = parse_detail_page(html, "https://fanedit.org/x/")
     assert d.cover_url is None
 
 
 def test_parse_detail_no_jrmedia():
-    html = "<html><body></body></html>"
+    html = '<html><body><h1><span itemprop="headline">X</span></h1></body></html>'
     d = parse_detail_page(html, "https://fanedit.org/x/")
     assert d.cover_url is None
     assert d.imdb_id is None
@@ -478,7 +480,7 @@ def test_parse_news_article_minimal():
     art = parse_news_article(NEWS_ARTICLE_MIN_HTML, "https://fanedit.org/x/")
     assert art.thread_id == 0
     assert art.title == "Plain Title"
-    assert art.body_text is None
+    assert art.body_text == ""
 
 
 # ---------------------------------------------------------------------------
@@ -547,7 +549,8 @@ def test_client_top_trusted_and_award(fake_client):
 
 def test_client_search_by_original_title(fake_client):
     cl, sess = fake_client
-    sess.responses["fanedit-search/search-results/"] = LISTING_CATEGORY_HTML
+    last = '<div class="jr-page"></div>'
+    sess.responses["fanedit-search/search-results/"] = [LISTING_CATEGORY_HTML, last] * 2
     out = cl.search_by_original_title("Foo Movie")
     assert len(out) == 1
     out2 = cl.search_by_original_title("nonmatch")

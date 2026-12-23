@@ -51,8 +51,10 @@ def _iso_date(text: Optional[str]) -> Optional[str]:
     if re.fullmatch(r"\d{4}(-\d{2}(-\d{2})?)?", text):
         return text
     m = re.fullmatch(r"([A-Za-z]+)\s+(\d{4})", text)
-    if m and m.group(1).lower() in _MONTHS:
-        return f"{m.group(2)}-{_MONTHS.index(m.group(1).lower()) + 1:02d}"
+    if m and len(m.group(1)) >= 3:
+        for number, name in enumerate(_MONTHS, 1):
+            if name.startswith(m.group(1).lower()):
+                return f"{m.group(2)}-{number:02d}"
     return None
 
 

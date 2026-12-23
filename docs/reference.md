@@ -364,6 +364,18 @@ for fanedit_url in article.mentioned_fanedit_urls:
 
 ---
 
+## Errors
+
+A page that is not the asked page (a block or error page, or a page with a new layout) raises `pyfanedit.UnexpectedPageError`. A real listing page with no entry gives an empty list. An HTTP error status raises the error of the HTTP client.
+
+`crawl(..., on_error=None)` raises on a detail page that fails. With `on_error`, it calls `on_error(url, exception)` and goes on, until 10 pages in a row fail.
+
+The bulk export (`python -m pyfanedit.dataset`) stops at the first page that fails. Run it again to continue.
+
+`search_by_original_title` reads all result pages.
+
+---
+
 ## Constants
 
 ### `CATEGORIES`
@@ -490,7 +502,7 @@ Populated from a single fanedit detail page. Contains all `FaneditSummary` field
 | `time_cut` | `str` | Yes | `jrFieldRow` label `"time cut:"` |
 | `time_added` | `str` | Yes | `jrFieldRow` label `"time added:"` |
 | `subtitles` | `str` | Yes | `jrFieldRow` label `"subtitles available:"` |
-| `available_in` | `str` | Yes | `jrFieldRow` label `"available in:"` |
+| `available_in` | `str` | Yes | `jrFieldRow` label `"available in:"`, or `"HD"` for `"available in HD: Yes"` |
 | `release_information` | `str` | Yes | `jrFieldRow` label `"release information:"` |
 | `synopsis` | `str` | Yes | `jrFieldRow` label `"synopsis:"` |
 | `additional_notes` | `str` | Yes | `jrFieldRow` label `"additional notes:"` |
