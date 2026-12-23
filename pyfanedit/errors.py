@@ -35,6 +35,9 @@ class Unavailable(FaneditError, requests.RequestException):
     status: int | None = None
     retry_after: float | None = None
 
+    def __reduce__(self):  # for a cause that gives no joined class
+        return _restore, (type(self), type(self), self.args), _state(self)
+
     def __str__(self) -> str:  # not the "[Errno ...]" form of OSError
         return str(self.args[0]) if self.args else ""
 
@@ -45,6 +48,14 @@ class AccessDenied(Unavailable):
 
 class UnreadableReply(FaneditError, UnexpectedPageError):
     """The parser does not know the layout of the page."""
+
+
+def _state(exc: BaseException) -> dict:
+    """What a copy of *exc* takes over."""
+    state = dict(exc.__dict__)
+    if isinstance(exc, OSError):  # these are not in the __dict__
+        state.update(errno=exc.errno, strerror=exc.strerror, filename=exc.filename)
+    return state
 
 
 def _restore(kind: type, error: type, args: tuple) -> BaseException:
@@ -75,10 +86,7 @@ def _join(kind: type, error: type) -> type:
         return kind
 
     def reduce(self):
-        state = dict(self.__dict__)
-        if isinstance(self, OSError):  # these are not in the __dict__
-            state.update(errno=self.errno, strerror=self.strerror, filename=self.filename)
-        return _restore, (kind, error, self.args), state
+        return _restore, (kind, error, self.args), _state(self)
 
     # __str__: KeyError and UnicodeError do not print a plain message
     try:

@@ -77,7 +77,8 @@ class FaneditClient:
         """``parse(html)``, or the error of a page that it cannot read."""
         what = no_password(what)
         try:
-            if "<html" in html and "</html>" not in html:
+            lower = html.lower()
+            if "<html" in lower and "</html>" not in lower:
                 raise UnexpectedPageError("the page is cut short")
             return parse(html, *args)
         except (UnexpectedPageError, ArithmeticError, AttributeError, LookupError,

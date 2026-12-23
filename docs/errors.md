@@ -30,7 +30,7 @@ except FaneditError as exc:
     print("failed:", exc)
 ```
 
-`timeout` is the time limit of one request in seconds, 30 by default.
+`timeout` is the time limit of one direct request in seconds, 30 by default. FlareSolverr, Browserless and Wayback keep their own limits.
 
 ## By version
 

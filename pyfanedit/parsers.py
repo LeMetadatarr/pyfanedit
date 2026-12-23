@@ -100,7 +100,7 @@ def _parse_overall_rating(el: Optional[Tag]) -> Tuple[Optional[float], Optional[
     rating_m = re.match(r"[\d.]+", text)
     rating = float(rating_m.group()) if rating_m else None
     if rating is not None and not math.isfinite(rating):
-        raise OverflowError("a rating is not a finite number")
+        rating = None
     return rating, count
 
 
