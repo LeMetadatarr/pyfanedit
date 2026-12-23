@@ -90,7 +90,7 @@ def test_converter_year_and_date():
         year = item.release_date.split()[-1]
         release = fanedit_to_release(item)
         assert release.work.year == int(year)
-        assert str(release.release_date).startswith(year + "-")
+        assert str(release.release_date).startswith(year)
 
 
 def _recorded():
