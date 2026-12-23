@@ -232,3 +232,80 @@ def test_fuzz_over_the_saved_pages():
                 call(client(reply(200, page))[0])
             except Exception as exc:
                 assert type(exc).__module__.startswith("pyfanedit"), repr(exc)
+
+
+@pytest.mark.parametrize("call", CALLS)
+def test_a_request_error_keeps_its_errno(call):
+    error = raised(call, ConnectionRefusedError(111, "Connection refused"))
+    assert isinstance(error, ConnectionRefusedError)
+    for twin in (error, pickle.loads(pickle.dumps(error)), copy.copy(error)):
+        assert (twin.errno, twin.strerror) == (111, "Connection refused")
+
+
+def test_bases_that_python_cannot_join():
+    class Solid(RuntimeError):
+        __slots__ = ("extra",)
+
+    first = Solid("down")
+    error = raised("search", first)
+    assert type(error).__name__ == "Unavailable" and error.__cause__ is first
+
+
+def test_an_error_that_is_wrapped_two_times_can_be_pickled():
+    once = raised("search", requests.ConnectionError("down"))
+    twice = raised("search", once)
+    assert isinstance(twice, requests.ConnectionError)
+    survives_pickle_and_copy(twice)
+
+
+@pytest.mark.parametrize("status, kind, seconds", [
+    (404, "NotFound", None), (429, "Unavailable", 7.0), (500, "Unavailable", None),
+])
+def test_an_error_of_a_hook_keeps_the_reply(status, kind, seconds):
+    answer = reply(status, headers={"Retry-After": "7"})
+    error = raised("search", requests.HTTPError("hook", response=answer))
+    assert type(error).__name__ == kind
+    assert (error.status, error.retry_after, error.response) == (status, seconds, answer)
+
+
+@pytest.mark.parametrize("status, kept", [(302, 302), (200, None), (0, None)])
+def test_a_request_error_with_a_reply(status, kept):
+    answer = reply(status)
+    error = raised("search", requests.TooManyRedirects("loop", response=answer))
+    assert type(error).__name__ == "Unavailable"
+    assert (error.status, error.response) == (kept, answer)
+
+
+def test_a_reply_without_headers_is_still_an_http_error():
+    class NoHeaders:
+        status_code, text = 403, ""
+
+        def raise_for_status(self):
+            raise requests.HTTPError("403", response=self)
+
+    error = raised("search", NoHeaders())
+    assert isinstance(error, requests.HTTPError) and error.status == 403
+
+
+def test_a_retry_after_that_is_not_a_number():
+    error = raised("search", reply(429, headers={"Retry-After": "\u00b2"}))
+    assert type(error).__name__ == "Unavailable" and error.retry_after is None
+
+
+def test_a_password_in_a_url_is_not_in_the_message():
+    c, _ = client(reply(500))
+    with pytest.raises(Exception) as info:
+        c.get_news_article("https://user:secretpw@fanedit.org/forums/a.1/")
+    assert "secretpw" not in str(info.value) and "fanedit.org" in str(info.value)
+
+
+def test_an_empty_news_path_still_reads_the_front_page():
+    assert client(reply(200, saved("forums_news-publisher")))[0].get_news_article("")
+
+
+@pytest.mark.parametrize("name", ["InvalidURL", "InvalidHeader", "MissingSchema"])
+def test_a_wrong_url_or_header_of_curl_cffi_is_left_as_it_is(name):
+    from curl_cffi.requests import exceptions
+
+    wrong = getattr(exceptions, name)("bad")
+    assert raised("search", wrong) is wrong
